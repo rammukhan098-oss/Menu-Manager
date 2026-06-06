@@ -1,44 +1,61 @@
-# [Project name]
+# AL-RISALA Restoran Menüsü
 
-_Replace the heading above with the project's name, and this line with one sentence describing what this app does for users._
+Çok dilli (Türkçe, İngilizce, Amharca, Oromo) dijital menü ve restoran yönetim sistemi. Müşteriler masa QR kodu ile menüye erişir; personel garson ve admin panelinden siparişleri takip eder.
 
 ## Run & Operate
 
-- `pnpm --filter @workspace/api-server run dev` — run the API server (port 5000)
-- `pnpm run typecheck` — full typecheck across all packages
-- `pnpm run build` — typecheck + build all packages
-- `pnpm --filter @workspace/api-spec run codegen` — regenerate API hooks and Zod schemas from the OpenAPI spec
-- `pnpm --filter @workspace/db run push` — push DB schema changes (dev only)
-- Required env: `DATABASE_URL` — Postgres connection string
+- `pnpm --filter @workspace/api-server run dev` — API sunucusunu çalıştır (port 8080)
+- `pnpm --filter @workspace/restoran-menu run dev` — Frontend'i çalıştır (port 24236)
+- `pnpm run typecheck` — Tüm paketlerde tip kontrolü
+- `pnpm run build` — Tip kontrolü + derleme
+- `pnpm --filter @workspace/api-spec run codegen` — OpenAPI şemasından hook ve Zod şemalarını yeniden oluştur
+- Required env: `DATABASE_URL` — Postgres bağlantı dizisi (şu an in-memory store kullanılıyor)
 
 ## Stack
 
 - pnpm workspaces, Node.js 24, TypeScript 5.9
-- API: Express 5
-- DB: PostgreSQL + Drizzle ORM
-- Validation: Zod (`zod/v4`), `drizzle-zod`
-- API codegen: Orval (from OpenAPI spec)
+- API: Express 5 (in-memory store, veritabanı yok)
+- Frontend: React + Vite, Tailwind CSS, TanStack Query, Framer Motion, Wouter
+- Kimlik doğrulama: PIN tabanlı (admin PIN: 1234, garson PIN: 1234)
 - Build: esbuild (CJS bundle)
 
 ## Where things live
 
-_Populate as you build — short repo map plus pointers to the source-of-truth file for DB schema, API contracts, theme files, etc._
+- `artifacts/restoran-menu/src/` — React frontend
+  - `pages/menu.tsx` — Müşteri menü sayfası (`/masa/:tableId`)
+  - `pages/admin.tsx` — Admin paneli (`/admin`) — PIN: 1234
+  - `pages/waiter.tsx` — Garson paneli (`/garson`) — PIN: 1234
+  - `App.tsx` — Router ve Staff landing sayfası (`/`)
+- `artifacts/api-server/src/routes/` — Express rotaları
+  - `store.ts` — In-memory veri deposu (menü, kategoriler, masalar, ayarlar)
+  - `data/initial-data.ts` — Başlangıç menü ve kategori verileri
+  - `menu.ts`, `categories.ts`, `tables.ts`, `waiter-calls.ts`, `bundle.ts`, `settings.ts`, `upload.ts`, `auth.ts`
+- `lib/api-spec/openapi.yaml` — OpenAPI sözleşmesi
+- `artifacts/restoran-menu/public/images/` — Yüklenen görseller
 
 ## Architecture decisions
 
-_Populate as you build — non-obvious choices a reader couldn't infer from the code (3-5 bullets)._
+- In-memory store kullanılıyor (veritabanı yok) — sunucu yeniden başlatıldığında veriler sıfırlanır.
+- PIN tabanlı kimlik doğrulama — JWT yok, basit token ("admin-token-alrisala").
+- Bundle endpoint (`/api/bundle`) — müşteri menüsü için tek istekte menü + kategori + ayarlar.
+- Çok dilli: tr, en, or (Oromo), am (Amharca) dil desteği.
+- Resim yükleme: `artifacts/restoran-menu/public/images/` dizinine multer ile kaydedilir.
 
 ## Product
 
-_Describe the high-level user-facing capabilities of this app once they exist._
+- **Müşteri Menüsü** (`/masa/:tableId`): QR kodu ile erişim, kategori filtreleme, öğe detay modalı, garson çağırma butonu.
+- **Garson Paneli** (`/garson`): Gerçek zamanlı garson çağrı takibi, ses bildirimi, "Geldim" butonu.
+- **Admin Paneli** (`/admin`): Menü CRUD, kategori CRUD, masa CRUD + QR kod indirme, ayarlar (restoran adı, logo, PIN değiştirme).
 
 ## User preferences
 
-_Populate as you build — explicit user instructions worth remembering across sessions._
+- Türkçe iletişim tercih ediliyor.
 
 ## Gotchas
 
-_Populate as you build — sharp edges, "always run X before Y" rules._
+- Sunucu yeniden başlatıldığında tüm veriler (eklenen menü öğeleri, masalar vb.) sıfırlanır (in-memory).
+- Görsel yükleme sadece dev modunda çalışır; production'da statik dizin farklı yerde.
+- Admin ve garson PIN varsayılanı "1234".
 
 ## Pointers
 
