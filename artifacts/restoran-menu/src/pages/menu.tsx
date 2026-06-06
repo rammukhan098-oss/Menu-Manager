@@ -231,32 +231,32 @@ function MenuContent({ tableId }: { tableId: string }) {
         </div>
       </header>
 
-      <main className="flex-1 px-3 sm:px-5 py-4 sm:py-5 overflow-y-auto pb-28 bg-[#F8F5F2]">
-        <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4 items-stretch">
+      <main className="flex-1 px-3 min-[400px]:px-4 sm:px-5 py-4 sm:py-5 overflow-y-auto pb-28 bg-[#F8F5F2]">
+        <div className="grid grid-cols-2 min-[560px]:grid-cols-3 gap-3 min-[400px]:gap-4 sm:gap-5 items-stretch">
           {filteredItems.map((item, index) => {
             const eager = index < 6;
             return (
               <button
                 key={item.id}
                 onClick={() => setSelectedItem(item)}
-                className="menu-card flex flex-col bg-card rounded-[1.1rem] sm:rounded-[1.25rem] overflow-hidden shadow-sm border border-border/40 text-left h-full"
+                className="menu-card flex flex-col bg-card rounded-2xl overflow-hidden shadow-sm border border-border/40 text-left h-full"
                 style={{ animationDelay: `${Math.min(index, 5) * 40}ms` }}
               >
-                {/* Fixed-height image area — same on every card */}
-                <div className="relative overflow-hidden bg-muted w-full flex-shrink-0 menu-card-img" style={{ height: "140px" }}>
+                {/* Responsive image: aspect-ratio scales with card width */}
+                <div className="relative overflow-hidden bg-muted w-full flex-shrink-0 menu-card-img aspect-[4/3]">
                   <img src={item.image} alt={gl(item.name)}
-                    className="w-full h-full object-cover"
+                    className="absolute inset-0 w-full h-full object-cover"
                     style={{ filter: "brightness(1.08) saturate(1.12)" }}
                     loading={eager ? "eager" : "lazy"}
                     fetchPriority={eager ? "high" : "auto"}
                     decoding="async" />
                 </div>
-                <div className="px-3 pt-2.5 pb-3 flex flex-col flex-1">
-                  <h3 className="font-serif font-bold text-foreground leading-tight text-sm mb-1 line-clamp-2">{gl(item.name)}</h3>
-                  <p className="text-[11px] sm:text-xs text-muted-foreground leading-snug line-clamp-2 mb-2">
+                <div className="px-3 min-[400px]:px-3.5 pt-3 pb-3.5 flex flex-col flex-1 gap-1">
+                  <h3 className="font-serif font-bold text-foreground leading-tight text-sm min-[400px]:text-[0.9rem] line-clamp-2">{gl(item.name)}</h3>
+                  <p className="text-[11px] min-[400px]:text-xs text-muted-foreground leading-snug line-clamp-2 flex-1">
                     {gl(item.description)}
                   </p>
-                  <span className="font-semibold text-primary text-sm mt-auto">{item.price} ETB</span>
+                  <span className="font-semibold text-primary text-sm min-[400px]:text-[0.9rem] mt-1">{item.price} ETB</span>
                 </div>
               </button>
             );
