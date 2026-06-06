@@ -214,6 +214,14 @@ function WaiterDashboard({ lang, toggleLang, onLogout }: { lang: WLang; toggleLa
     queryFn: async () => { const r = await fetch(`${API_BASE}/waiter-calls`); return r.ok ? r.json() : []; }
   });
 
+  const { data: tables = [] } = useQuery({
+    queryKey: ["waiter-tables"],
+    queryFn: async () => { const r = await fetch(`${API_BASE}/tables`); return r.ok ? r.json() : []; },
+    staleTime: 30_000,
+  });
+
+  const tableMap = new Map((tables as any[]).map((t: any) => [t.id, t]));
+
   const callCount = (calls as any[]).length;
   const totalCount = (calls as any[]).reduce((s: number, c: any) => s + (c.count || 1), 0);
 
@@ -271,7 +279,7 @@ function WaiterDashboard({ lang, toggleLang, onLogout }: { lang: WLang; toggleLa
               className="text-white/40 hover:text-white transition-colors p-2.5 rounded-xl touch-manipulation text-xs font-bold"
               title="Change language"
             >
-              {lang === "en" ? "AM" : "EN"}
+              {lang === "en" ? "አማ" : "EN"}
             </button>
 
             <button
@@ -321,7 +329,11 @@ function WaiterDashboard({ lang, toggleLang, onLogout }: { lang: WLang; toggleLa
           ) : (
             <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3">
               <AnimatePresence>
-                {(calls as any[]).map((call: any) => (
+                {(calls as any[]).map((call: any) => {
+                  const tbl = tableMap.get(call.tableId);
+                  const tableNum = tbl ? tbl.number : "—";
+                  const tableLoc = tbl?.location || "";
+                  return (
                   <motion.div
                     key={call.tableId}
                     layout
@@ -333,7 +345,8 @@ function WaiterDashboard({ lang, toggleLang, onLogout }: { lang: WLang; toggleLa
                     <div className="flex items-start justify-between gap-2">
                       <div>
                         <p className="text-stone-400 text-[9px] font-semibold uppercase tracking-widest">{W.table[lang]}</p>
-                        <p className="text-[#1B2A4A] font-black text-4xl leading-none mt-0.5">{call.tableId}</p>
+                        <p className="text-[#1B2A4A] font-black text-4xl leading-none mt-0.5">{tableNum}</p>
+                        {tableLoc && <p className="text-stone-400 text-[10px] mt-0.5 leading-none">{tableLoc}</p>}
                       </div>
                       <div className="flex flex-col items-end gap-1 mt-0.5">
                         <span className="flex items-center gap-1 bg-amber-100 text-amber-700 text-[9px] font-bold px-2 py-1 rounded-full border border-amber-200 flex-shrink-0">
@@ -355,7 +368,8 @@ function WaiterDashboard({ lang, toggleLang, onLogout }: { lang: WLang; toggleLa
                       {W.arrived[lang]}
                     </button>
                   </motion.div>
-                ))}
+                  );
+                })}
               </AnimatePresence>
             </div>
           )}

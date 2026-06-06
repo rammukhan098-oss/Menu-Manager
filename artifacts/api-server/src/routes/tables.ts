@@ -4,7 +4,7 @@ import { nanoid } from "nanoid";
 
 const router = Router();
 
-router.get("/tables", authMiddleware, (req, res) => {
+router.get("/tables", (req, res) => {
   res.json(store.tables);
 });
 

@@ -187,8 +187,8 @@ function MenuContent({ tableId }: { tableId: string }) {
 
       <header className="sticky top-0 z-20 border-b border-border/40 backdrop-blur-xl bg-background/95">
         <div className="relative w-full flex flex-col items-center justify-center py-8 px-6 overflow-hidden" style={{ minHeight: "160px" }}>
-          <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url('/images/banner-bg.webp')" }} />
-          <div className="absolute inset-0 bg-[#1a0a00]/72 backdrop-blur-[2px]" />
+          <div className="absolute inset-0 bg-cover bg-center" style={{ backgroundImage: "url('https://images.unsplash.com/photo-1414235077428-338989a2e8c0?w=900&q=65&fit=crop&auto=format')" }} />
+          <div className="absolute inset-0" style={{ background: "linear-gradient(160deg, rgba(10,20,45,0.82) 0%, rgba(42,16,4,0.80) 55%, rgba(10,5,2,0.88) 100%)" }} />
           <div className="absolute top-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#D4AF37]/70 to-transparent" />
           <div className="absolute bottom-0 left-0 right-0 h-px bg-gradient-to-r from-transparent via-[#D4AF37]/70 to-transparent" />
 
@@ -198,7 +198,7 @@ function MenuContent({ tableId }: { tableId: string }) {
               className="flex items-center gap-1.5 px-3 py-1.5 bg-white/10 hover:bg-white/20 border border-white/20 rounded-full text-xs font-bold text-white transition-colors backdrop-blur-sm"
             >
               <span>{lang === "en" ? "🇬🇧" : "🇪🇹"}</span>
-              <span>{lang === "en" ? "EN" : "AM"}</span>
+              <span>{lang === "en" ? "EN" : "አማ"}</span>
               <span className="text-white/60 text-[10px]">▾</span>
             </button>
             {langMenuOpen && (
@@ -400,10 +400,10 @@ function MenuContent({ tableId }: { tableId: string }) {
           <button
             onClick={() => callWaiter.mutate()}
             disabled={callWaiter.isPending}
-            className="flex items-center gap-2 bg-[#C1440E] text-white px-4 py-3 rounded-2xl font-bold shadow-lg shadow-[#C1440E]/40 active:scale-95 transition-transform disabled:opacity-60"
+            className="flex items-center gap-1.5 sm:gap-2 bg-[#C1440E] text-white px-3 py-2 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl font-bold shadow-lg shadow-[#C1440E]/40 active:scale-95 transition-transform disabled:opacity-60"
           >
-            <Bell className={cn("w-4 h-4", callWaiter.isPending && "animate-bounce")} />
-            <span className="text-xs tracking-wide uppercase">
+            <Bell className={cn("w-3.5 h-3.5 sm:w-4 sm:h-4 flex-shrink-0", callWaiter.isPending && "animate-bounce")} />
+            <span className="text-[11px] sm:text-xs tracking-wide uppercase whitespace-nowrap">
               {callWaiter.isPending ? t("calling", lang) : t("callWaiter", lang)}
             </span>
           </button>
