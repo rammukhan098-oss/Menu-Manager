@@ -80,6 +80,7 @@ export default function WaiterPage() {
   const [isLogged, setIsLogged] = useState(false);
   const [error, setError]       = useState("");
   const [shake, setShake]       = useState(false);
+  const [loading, setLoading]   = useState(false);
   const [, navigate]            = useLocation();
   const [lang, setLang]         = useState<WLang>(() => {
     try { const s = localStorage.getItem("staff_lang") as WLang; return (s === "en" || s === "am") ? s : "en"; } catch { return "en"; }
@@ -91,12 +92,27 @@ export default function WaiterPage() {
     try { localStorage.setItem("staff_lang", next); } catch {}
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (pin === "1234") { setIsLogged(true); setError(""); }
-    else {
+    setLoading(true);
+    setError("");
+    try {
+      const res = await fetch(`${API_BASE}/auth/login`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ role: "waiter", pin }),
+      });
+      if (res.ok) {
+        setIsLogged(true);
+      } else {
+        setError(W.wrongPin[lang]);
+        setPin(""); setShake(true); setTimeout(() => setShake(false), 500);
+      }
+    } catch {
       setError(W.wrongPin[lang]);
       setPin(""); setShake(true); setTimeout(() => setShake(false), 500);
+    } finally {
+      setLoading(false);
     }
   };
 
@@ -160,10 +176,13 @@ export default function WaiterPage() {
                 </AnimatePresence>
                 <button
                   type="submit"
-                  disabled={!pin}
-                  className="w-full bg-[#1B2A4A] hover:bg-[#243760] active:bg-[#243760] text-white font-bold py-4 rounded-2xl transition-colors disabled:opacity-30 text-sm touch-manipulation"
+                  disabled={!pin || loading}
+                  className="w-full bg-[#1B2A4A] hover:bg-[#243760] active:bg-[#243760] text-white font-bold py-4 rounded-2xl transition-colors disabled:opacity-30 text-sm touch-manipulation flex items-center justify-center gap-2"
                 >
-                  {W.loginBtn[lang]}
+                  {loading
+                    ? <><span className="w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin" />{lang === "en" ? "Verifying…" : "እያረጋገጡ…"}</>
+                    : W.loginBtn[lang]
+                  }
                 </button>
               </form>
               <button
