@@ -297,9 +297,6 @@ function MenuContent({ tableId }: { tableId: string }) {
                 )}
               >
                 <SlidersHorizontal className="w-4 h-4" />
-                {isFiltered && (
-                  <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-white border-2 border-primary" />
-                )}
               </button>
 
               {filterOpen && (

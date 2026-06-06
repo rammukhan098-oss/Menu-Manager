@@ -1316,6 +1316,20 @@ function TablesTab({ lang }: { lang: AdminLang }) {
 }
 
 /* ═══════════════════════ SETTINGS TAB ═══════════════════════ */
+/* ── PinInput must live OUTSIDE SettingsTab so React never remounts it on keystrokes ── */
+function PinInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
+  return (
+    <input
+      type="password"
+      inputMode="numeric"
+      value={value}
+      onChange={e => onChange(e.target.value.replace(/\D/g, "").slice(0, 12))}
+      placeholder={placeholder ?? "• • • •"}
+      className="w-full bg-slate-50 border border-slate-200 focus:border-[#C1440E] rounded-xl px-4 py-2.5 text-sm outline-none transition-colors tracking-[0.3em] text-center font-bold"
+    />
+  );
+}
+
 function SettingsTab({ lang }: { lang: AdminLang }) {
   const [adminForm, setAdminForm] = useState({ current: "", next: "", confirm: "" });
   const [waiterForm, setWaiterForm] = useState({ next: "", confirm: "" });
@@ -1363,19 +1377,6 @@ function SettingsTab({ lang }: { lang: AdminLang }) {
     } else {
       setWaiterMsg({ ok: false, text: t("pinWrong", lang) });
     }
-  }
-
-  function PinInput({ value, onChange, placeholder }: { value: string; onChange: (v: string) => void; placeholder?: string }) {
-    return (
-      <input
-        type="password"
-        inputMode="numeric"
-        value={value}
-        onChange={e => onChange(e.target.value.replace(/\D/g, "").slice(0, 12))}
-        placeholder={placeholder ?? "• • • •"}
-        className="w-full bg-slate-50 border border-slate-200 focus:border-[#C1440E] rounded-xl px-4 py-2.5 text-sm outline-none transition-colors tracking-[0.3em] text-center font-bold"
-      />
-    );
   }
 
   return (
