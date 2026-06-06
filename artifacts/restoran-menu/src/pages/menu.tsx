@@ -1,5 +1,5 @@
-import React, { useState } from "react";
-import { Bell, CheckCircle, X } from "lucide-react";
+import React, { useState, useRef } from "react";
+import { Bell, CheckCircle, X, Search } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useParams } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -16,9 +16,12 @@ interface Category { id: string; name: LangMap; order: number; }
 interface Bundle { menu: MenuItem[]; categories: Category[]; settings: { logo: string | null; restaurantName: string }; }
 
 const T = {
-  callWaiter:   { en: "Call Waiter",    am: "አስተናጋጅ ይጥሩ" },
-  calling:      { en: "Calling…",      am: "እየጠሩ ነው…"    },
-  waiterComing: { en: "Waiter Coming!", am: "አስተናጋጅ መጣ!"  },
+  callWaiter:   { en: "Call Waiter",      am: "አስተናጋጅ ይጥሩ"     },
+  calling:      { en: "Calling…",        am: "እየጠሩ ነው…"        },
+  waiterComing: { en: "Waiter Coming!",  am: "አስተናጋጅ መጣ!"      },
+  searchPlaceholder: { en: "Search menu…", am: "ሜኑ ፈልግ…"        },
+  noResults:    { en: "No items found",  am: "ምንም ምርት አልተገኘም"  },
+  noResultsSub: { en: "Try a different keyword", am: "ሌላ ቃል ይሞክሩ" },
 } as const;
 const t = (key: keyof typeof T, lang: Lang) => T[key][lang];
 
@@ -97,6 +100,8 @@ function MenuContent({ tableId }: { tableId: string }) {
   const [selectedItem, setSelectedItem]     = useState<MenuItem | null>(null);
   const [langMenuOpen, setLangMenuOpen]     = useState(false);
   const [waiterCalled, setWaiterCalled]     = useState(false);
+  const [searchQuery, setSearchQuery]       = useState("");
+  const searchRef = useRef<HTMLInputElement>(null);
 
   const cachedBundle = readBundleCache();
 
@@ -134,8 +139,18 @@ function MenuContent({ tableId }: { tableId: string }) {
 
   const allCategory: Category = { id: "all", name: { tr: "Tümü", en: "All", or: "Hundumaa", am: "ሁሉም" }, order: 0 };
   const allTabs = [allCategory, ...categories];
-  const filteredItems = activeCategory === "all" ? menuData : menuData.filter(item => item.category === activeCategory);
   const gl = (map: LangMap | undefined) => map ? (map[lang] || map.en || "") : "";
+
+  const query = searchQuery.trim().toLowerCase();
+  const filteredItems = menuData.filter(item => {
+    const inCategory = activeCategory === "all" || item.category === activeCategory;
+    if (!inCategory) return false;
+    if (!query) return true;
+    return (
+      gl(item.name).toLowerCase().includes(query) ||
+      gl(item.description).toLowerCase().includes(query)
+    );
+  });
 
   return (
     <div className="min-h-[100dvh] bg-background w-full flex flex-col relative overflow-hidden sm:max-w-2xl sm:mx-auto sm:my-4 sm:rounded-[2rem] sm:shadow-2xl sm:shadow-foreground/5 sm:border sm:border-border/50">
@@ -212,12 +227,12 @@ function MenuContent({ tableId }: { tableId: string }) {
           </div>
         </div>
 
-        {/* Category tabs — reduced vertical padding */}
+        {/* Category tabs */}
         <div className="flex gap-2 overflow-x-auto py-2 px-3 sm:px-5 no-scrollbar snap-x bg-background">
           {allTabs.map((category) => {
             const isActive = activeCategory === category.id;
             return (
-              <button key={category.id} onClick={() => setActiveCategory(category.id)}
+              <button key={category.id} onClick={() => { setActiveCategory(category.id); setSearchQuery(""); }}
                 className={cn(
                   "snap-start px-4 py-1.5 rounded-full text-sm sm:text-base font-semibold transition-colors duration-150 flex-shrink-0",
                   isActive
@@ -229,9 +244,48 @@ function MenuContent({ tableId }: { tableId: string }) {
             );
           })}
         </div>
+
+        {/* Search bar */}
+        <div className="px-3 min-[400px]:px-4 sm:px-5 pb-3 bg-background">
+          <div className="relative flex items-center">
+            <Search className="absolute left-3.5 w-4 h-4 text-muted-foreground pointer-events-none" />
+            <input
+              ref={searchRef}
+              type="search"
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              placeholder={t("searchPlaceholder", lang)}
+              className="w-full bg-secondary/60 border border-border/50 rounded-full pl-9 pr-9 py-2 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
+            />
+            {searchQuery && (
+              <button
+                onClick={() => { setSearchQuery(""); searchRef.current?.focus(); }}
+                className="absolute right-3 text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            )}
+          </div>
+        </div>
       </header>
 
       <main className="flex-1 px-3 min-[400px]:px-4 sm:px-5 py-4 sm:py-5 overflow-y-auto pb-28 bg-[#F8F5F2]">
+        {filteredItems.length === 0 && (
+          <div className="flex flex-col items-center justify-center py-20 text-center gap-3">
+            <div className="w-16 h-16 rounded-full bg-secondary flex items-center justify-center">
+              <Search className="w-7 h-7 text-muted-foreground" />
+            </div>
+            <p className="font-semibold text-foreground text-base">{t("noResults", lang)}</p>
+            <p className="text-sm text-muted-foreground">{t("noResultsSub", lang)}</p>
+            <button
+              onClick={() => setSearchQuery("")}
+              className="mt-1 px-5 py-2 rounded-full bg-primary text-white text-sm font-semibold shadow-sm shadow-primary/30 active:scale-95 transition-transform"
+            >
+              <X className="inline w-3.5 h-3.5 mr-1.5 -mt-0.5" />
+              {lang === "en" ? "Clear search" : "ፍለጋ አጽዳ"}
+            </button>
+          </div>
+        )}
         <div className="grid grid-cols-2 min-[560px]:grid-cols-3 gap-3 min-[400px]:gap-4 sm:gap-5 items-stretch">
           {filteredItems.map((item, index) => {
             const eager = index < 6;
