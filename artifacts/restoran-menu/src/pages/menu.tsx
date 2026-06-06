@@ -1,5 +1,5 @@
 import React, { useState, useRef } from "react";
-import { Bell, CheckCircle, X, Search } from "lucide-react";
+import { Bell, CheckCircle, X, Search, SlidersHorizontal, ArrowUpDown, TrendingUp, TrendingDown } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { useParams } from "wouter";
 import { useQuery, useMutation } from "@tanstack/react-query";
@@ -101,6 +101,8 @@ function MenuContent({ tableId }: { tableId: string }) {
   const [langMenuOpen, setLangMenuOpen]     = useState(false);
   const [waiterCalled, setWaiterCalled]     = useState(false);
   const [searchQuery, setSearchQuery]       = useState("");
+  const [sortOrder, setSortOrder]           = useState<"default" | "asc" | "desc">("default");
+  const [filterOpen, setFilterOpen]         = useState(false);
   const searchRef = useRef<HTMLInputElement>(null);
 
   const cachedBundle = readBundleCache();
@@ -142,15 +144,29 @@ function MenuContent({ tableId }: { tableId: string }) {
   const gl = (map: LangMap | undefined) => map ? (map[lang] || map.en || "") : "";
 
   const query = searchQuery.trim().toLowerCase();
-  const filteredItems = menuData.filter(item => {
-    const inCategory = activeCategory === "all" || item.category === activeCategory;
-    if (!inCategory) return false;
-    if (!query) return true;
-    return (
-      gl(item.name).toLowerCase().includes(query) ||
-      gl(item.description).toLowerCase().includes(query)
-    );
-  });
+  const filteredItems = menuData
+    .filter(item => {
+      const inCategory = activeCategory === "all" || item.category === activeCategory;
+      if (!inCategory) return false;
+      if (!query) return true;
+      return (
+        gl(item.name).toLowerCase().includes(query) ||
+        gl(item.description).toLowerCase().includes(query)
+      );
+    })
+    .sort((a, b) => {
+      if (sortOrder === "asc") return a.price - b.price;
+      if (sortOrder === "desc") return b.price - a.price;
+      return 0;
+    });
+
+  const isFiltered = sortOrder !== "default";
+
+  const SORT_OPTIONS: { key: "default" | "asc" | "desc"; labelEn: string; labelAm: string; icon: React.ReactNode }[] = [
+    { key: "default",  labelEn: "Default order",      labelAm: "ነባሪ ቅደም ተከተል", icon: <ArrowUpDown  className="w-4 h-4" /> },
+    { key: "asc",      labelEn: "Price: Low → High",  labelAm: "ዋጋ: ዝቅ → ከፍ",  icon: <TrendingUp   className="w-4 h-4" /> },
+    { key: "desc",     labelEn: "Price: High → Low",  labelAm: "ዋጋ: ከፍ → ዝቅ",  icon: <TrendingDown className="w-4 h-4" /> },
+  ];
 
   return (
     <div className="min-h-[100dvh] bg-background w-full flex flex-col relative overflow-hidden sm:max-w-2xl sm:mx-auto sm:my-4 sm:rounded-[2rem] sm:shadow-2xl sm:shadow-foreground/5 sm:border sm:border-border/50">
@@ -245,26 +261,76 @@ function MenuContent({ tableId }: { tableId: string }) {
           })}
         </div>
 
-        {/* Search bar */}
+        {/* Search bar + Filter button */}
         <div className="px-3 min-[400px]:px-4 sm:px-5 pb-3 bg-background">
-          <div className="relative flex items-center">
-            <Search className="absolute left-3.5 w-4 h-4 text-muted-foreground pointer-events-none" />
-            <input
-              ref={searchRef}
-              type="search"
-              value={searchQuery}
-              onChange={e => setSearchQuery(e.target.value)}
-              placeholder={t("searchPlaceholder", lang)}
-              className="w-full bg-secondary/60 border border-border/50 rounded-full pl-9 pr-9 py-2 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
-            />
-            {searchQuery && (
+          <div className="flex items-center gap-2">
+            {/* Search input */}
+            <div className="relative flex-1 flex items-center">
+              <Search className="absolute left-3.5 w-4 h-4 text-muted-foreground pointer-events-none" />
+              <input
+                ref={searchRef}
+                type="search"
+                value={searchQuery}
+                onChange={e => setSearchQuery(e.target.value)}
+                placeholder={t("searchPlaceholder", lang)}
+                className="w-full bg-secondary/60 border border-border/50 rounded-full pl-9 pr-9 py-2 text-sm text-foreground placeholder:text-muted-foreground outline-none focus:ring-2 focus:ring-primary/30 focus:border-primary/50 transition-all"
+              />
+              {searchQuery && (
+                <button
+                  onClick={() => { setSearchQuery(""); searchRef.current?.focus(); }}
+                  className="absolute right-3 text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              )}
+            </div>
+
+            {/* Filter button */}
+            <div className="relative flex-shrink-0">
               <button
-                onClick={() => { setSearchQuery(""); searchRef.current?.focus(); }}
-                className="absolute right-3 text-muted-foreground hover:text-foreground transition-colors"
+                onClick={() => setFilterOpen(o => !o)}
+                className={cn(
+                  "relative flex items-center justify-center w-10 h-10 rounded-full border transition-all",
+                  isFiltered
+                    ? "bg-primary text-white border-primary shadow-md shadow-primary/30"
+                    : "bg-secondary/60 text-muted-foreground border-border/50 hover:text-foreground hover:bg-secondary"
+                )}
               >
-                <X className="w-4 h-4" />
+                <SlidersHorizontal className="w-4 h-4" />
+                {isFiltered && (
+                  <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-white border-2 border-primary" />
+                )}
               </button>
-            )}
+
+              {filterOpen && (
+                <>
+                  <div className="fixed inset-0 z-40" onClick={() => setFilterOpen(false)} />
+                  <div className="absolute right-0 top-12 z-50 bg-card border border-border/60 rounded-2xl shadow-xl overflow-hidden w-52 py-1.5">
+                    <p className="px-4 pt-1 pb-2 text-[10px] font-bold tracking-widest text-muted-foreground uppercase">
+                      {lang === "en" ? "Sort by price" : "በዋጋ ደርድር"}
+                    </p>
+                    {SORT_OPTIONS.map(opt => (
+                      <button
+                        key={opt.key}
+                        onClick={() => { setSortOrder(opt.key); setFilterOpen(false); }}
+                        className={cn(
+                          "w-full flex items-center gap-3 px-4 py-2.5 text-sm transition-colors",
+                          sortOrder === opt.key
+                            ? "bg-primary/10 text-primary font-semibold"
+                            : "text-foreground hover:bg-secondary/60"
+                        )}
+                      >
+                        <span className={sortOrder === opt.key ? "text-primary" : "text-muted-foreground"}>
+                          {opt.icon}
+                        </span>
+                        {lang === "en" ? opt.labelEn : opt.labelAm}
+                        {sortOrder === opt.key && <span className="ml-auto text-primary text-xs font-bold">✓</span>}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
           </div>
         </div>
       </header>
